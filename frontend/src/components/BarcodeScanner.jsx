@@ -15,9 +15,11 @@ export default function BarcodeScanner({ onScan, onClose }) {
           { facingMode: "environment" },
           { fps: 10, qrbox: { width: 250, height: 250 } },
           (text) => {
+            const ref = html5Ref.current;
+            html5Ref.current = null;
             onScan(text.trim());
             onClose();
-            qr.stop().catch(() => {});
+            ref?.stop().catch(() => {});
           },
           () => {}
         ).then(() => setReady(true)).catch(e => setError("Camera: " + e));

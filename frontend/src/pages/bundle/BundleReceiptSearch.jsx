@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import BundleTopBar from "../../components/BundleTopBar";
-import BarcodeScanner from "../../components/BarcodeScanner";
-import { Eye, ScanLine, Camera } from "lucide-react";
+import { Eye, ScanLine } from "lucide-react";
 import BundleBottomNav from "../../components/BundleBottomNav";
 import { getPono, getPonoProcess } from "../../services/bundleService";
 
@@ -24,8 +23,6 @@ export default function BundleReceiptSearch() {
   const [shown, setShown]           = useState(false);
   const [loading, setLoading]       = useState(false);
   const [error, setError]           = useState("");
-  const [showScanner, setShowScanner] = useState(false);
-
   const runShow = async (value) => {
     const po = (value ?? poNo).trim();
     if (!po) return;
@@ -67,11 +64,6 @@ export default function BundleReceiptSearch() {
     setParty(match ? match.Party : "Combo");
   };
 
-  const onScanBarcode = (text) => {
-    setPoNo(text);
-    runShow(text);
-  };
-
   const onScan = () => {
     navigate("/bundle-receipt/entry", { state:{ poNo, process, party } });
   };
@@ -87,10 +79,6 @@ export default function BundleReceiptSearch() {
             <input id="receipt-poNo" className="form-input" value={poNo} onChange={e => setPoNo(e.target.value)}
               placeholder="Enter PO No" onKeyDown={e => e.key === "Enter" && runShow()} />
           </div>
-          <button type="button" className="btn btn-ghost" title="Scan PO Barcode"
-            onClick={() => setShowScanner(true)}>
-            <Camera size={14} />
-          </button>
           <button className="btn btn-primary" disabled={loading} onClick={() => runShow()}>
             <Eye size={14} />Show
           </button>
@@ -144,10 +132,6 @@ export default function BundleReceiptSearch() {
           <ScanLine size={15} /> Scan
         </button>
       </div>
-
-      {showScanner && (
-        <BarcodeScanner onScan={onScanBarcode} onClose={() => setShowScanner(false)} />
-      )}
 
       <BundleBottomNav />
     </div>

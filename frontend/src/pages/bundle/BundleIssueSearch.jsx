@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import BundleTopBar from "../../components/BundleTopBar";
-import BarcodeScanner from "../../components/BarcodeScanner";
-import { Search, ScanLine, Camera } from "lucide-react";
+import { Search, ScanLine } from "lucide-react";
 import BundleBottomNav from "../../components/BundleBottomNav";
 import { getPono, getPonoProcess, getIssuedGrid } from "../../services/bundleService";
 
@@ -18,8 +17,6 @@ export default function BundleIssueSearch() {
   const [loading, setLoading]       = useState(false);
   const [gridLoading, setGridLoading] = useState(false);
   const [error, setError]           = useState("");
-  const [showScanner, setShowScanner] = useState(false);
-
   const runSearch = async (value) => {
     const po = (value ?? poNo).trim();
     if (!po) return;
@@ -82,11 +79,6 @@ export default function BundleIssueSearch() {
     }
   };
 
-  const onScanBarcode = (text) => {
-    setPoNo(text);
-    runSearch(text);
-  };
-
   const onScan = () => {
     const match = processRows.find(r => r.Process === process);
     if (!match) return;
@@ -106,10 +98,6 @@ export default function BundleIssueSearch() {
             <input id="issue-poNo" className="form-input" value={poNo} onChange={e => setPoNo(e.target.value)}
               placeholder="Enter PO No" onKeyDown={e => e.key === "Enter" && runSearch()} />
           </div>
-          <button type="button" className="btn btn-ghost" title="Scan PO Barcode"
-            onClick={() => setShowScanner(true)}>
-            <Camera size={14} />
-          </button>
           <button className="btn btn-primary" disabled={loading} onClick={() => runSearch()}>
             <Search size={14} />Search
           </button>
@@ -167,10 +155,6 @@ export default function BundleIssueSearch() {
           <ScanLine size={15} /> Scan
         </button>
       </div>
-
-      {showScanner && (
-        <BarcodeScanner onScan={onScanBarcode} onClose={() => setShowScanner(false)} />
-      )}
 
       <BundleBottomNav />
     </div>
