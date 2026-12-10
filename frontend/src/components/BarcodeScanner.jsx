@@ -13,11 +13,11 @@ export default function BarcodeScanner({ onScan, onClose }) {
         html5Ref.current = qr;
         qr.start(
           { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 260, height: 160 } },
+          { fps: 10, qrbox: { width: 250, height: 250 } },
           (text) => {
-            qr.stop().catch(() => {});
             onScan(text.trim());
             onClose();
+            qr.stop().catch(() => {});
           },
           () => {}
         ).then(() => setReady(true)).catch(e => setError("Camera: " + e));
@@ -55,7 +55,7 @@ export default function BarcodeScanner({ onScan, onClose }) {
           </div>
         ) : (
           <>
-            <div id="barcode-reader-div" style={{ width:"100%" }} />
+            <div id="barcode-reader-div" style={{ width:"100%", minHeight:280 }} />
             {!ready && <div style={{ padding:16, textAlign:"center", color:"var(--text3)", fontSize:13 }}>Starting camera...</div>}
             <div style={{ padding:"10px 16px", background:"var(--surface2)", fontSize:12, color:"var(--text3)", textAlign:"center" }}>
               Point at barcode label — auto-fills into the entry row
