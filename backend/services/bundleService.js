@@ -75,17 +75,21 @@ async function receiptBundle({ barcode, date, receiptfrom, iqty, rqty }) {
 
   const status = recordsets[0]?.[0];
   const responseCode = Number(status?.responsecode ?? 0);
-  if (responseCode !== 101) {
+
+  // SP returns 201 for duplicate/invalid before INSERT; empty recordset means INSERT ran
+  if (status && responseCode !== 101) {
     throw Object.assign(
-      new Error(status?.response || "Failed to save bundle receipt"),
+      new Error(status.response || "Failed to save bundle receipt"),
       { status: 409 }
     );
   }
-  const detail = recordsets[1]?.[0] || {};
+
+  // On success the SP may return detail in recordset[0] (101 row) or recordset[1]
+  const detail = (responseCode === 101 ? recordsets[1]?.[0] : null) || {};
   return {
-    message: status.response,
-    styleNo: detail.styleno,
-    size:    detail.size,
+    message: status?.response || "Saved",
+    styleNo: detail.styleno || "-",
+    size:    detail.size    || "-",
     barcode: detail.barcode,
     rqty:    detail.rqty,
   };
