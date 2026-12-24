@@ -58,6 +58,16 @@ exports.receiptBundle = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// DELETE /api/bundle/issue/:uid
+exports.deleteIssueBundle = async (req, res, next) => {
+  try {
+    const uid = Number(req.params.uid);
+    if (!uid) return res.status(400).json({ success: false, message: "uid is required" });
+    const data = await service.deleteIssueBundle(uid);
+    res.json({ success: true, data });
+  } catch (err) { next(err); }
+};
+
 // POST /api/bundle/issue
 exports.issueBundle = async (req, res, next) => {
   try {

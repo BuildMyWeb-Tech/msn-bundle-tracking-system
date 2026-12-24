@@ -1,10 +1,10 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import BundleTopBar from "../../components/BundleTopBar";
 import BarcodeScanner from "../../components/BarcodeScanner";
-import { ScanLine, Save, CheckCircle2 } from "lucide-react";
+import { ScanLine, Save, CheckCircle2, Trash2 } from "lucide-react";
 import BundleBottomNav from "../../components/BundleBottomNav";
-import { issueBundle } from "../../services/bundleService";
+import { issueBundle, deleteIssueBundle } from "../../services/bundleService";
 
 function todayISODate() {
   const d = new Date();
@@ -21,12 +21,13 @@ export default function BundleIssueEntry() {
   const partyUid   = state?.partyUid;
   const missingContext = !poNo || !processUid || !partyUid;
 
-  const [barcode, setBarcode]   = useState("");
-  const [rows, setRows]         = useState([]);
+  const [barcode, setBarcode]       = useState("");
+  const [rows, setRows]             = useState([]);
   const [sessionUid, setSessionUid] = useState(0);
-  const [saving, setSaving]     = useState(false);
-  const [error, setError]       = useState("");
-  const [scanning, setScanning] = useState(false);
+  const [saving, setSaving]         = useState(false);
+  const [error, setError]           = useState("");
+  const [scanning, setScanning]     = useState(false);
+  const inputRef                    = useRef(null);
 
   const addRow = async (code) => {
     const bc = code.trim();
@@ -48,8 +49,16 @@ export default function BundleIssueEntry() {
         barcode: bc,
       });
       setSessionUid(data.uid);
-      setRows(prev => [...prev, { barcode: bc, message: data.message }]);
+      setRows(prev => [...prev, {
+        barcode: bc,
+        rowUid: data.uid,
+        component: data.component || "-",
+        size: data.size || "-",
+        qty: data.qty ?? "-",
+        message: data.message,
+      }]);
       setBarcode("");
+      setTimeout(() => inputRef.current?.focus(), 50);
     } catch (err) {
       setError(err.response?.data?.message || err.message || "Failed to save barcode");
     } finally {
@@ -58,6 +67,15 @@ export default function BundleIssueEntry() {
   };
 
   const onManualAdd = () => addRow(barcode);
+
+  const onDeleteRow = async (rowUid, idx) => {
+    try {
+      await deleteIssueBundle(rowUid);
+      setRows(prev => prev.filter((_, i) => i !== idx));
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || "Failed to delete");
+    }
+  };
 
   const onDone = () => navigate("/bundle-issue");
 
@@ -81,12 +99,13 @@ export default function BundleIssueEntry() {
             <div className="form-group" style={{ display:"flex", gap:8, alignItems:"flex-end" }}>
               <div style={{ flex:1 }}>
                 <label className="form-label">Barcode</label>
-                <input className="form-input" value={barcode} onChange={e => setBarcode(e.target.value)}
+                <input ref={inputRef} className="form-input" value={barcode}
+                  onChange={e => setBarcode(e.target.value)}
                   placeholder="Scan or type barcode" disabled={saving}
                   onKeyDown={e => e.key === "Enter" && onManualAdd()} />
               </div>
               <button className="btn btn-ghost" disabled={saving} onClick={() => setScanning(true)}><ScanLine size={14} /></button>
-              <button className="btn btn-primary" disabled={saving} onClick={onDone}><Save size={14} />Save</button>
+              <button className="btn btn-primary" disabled={saving} onClick={onManualAdd}><Save size={14} />Save</button>
             </div>
 
             {error && <div className="login-error">{error}</div>}
@@ -96,19 +115,28 @@ export default function BundleIssueEntry() {
                 <thead>
                   <tr style={{ background:"var(--accent)", color:"#000" }}>
                     <th style={{ padding:8, textAlign:"left" }}>Barcode</th>
-                    <th style={{ padding:8, textAlign:"left" }}>Status</th>
+                    <th style={{ padding:8, textAlign:"left" }}>Component</th>
+                    <th style={{ padding:8, textAlign:"left" }}>Size</th>
+                    <th style={{ padding:8, textAlign:"right" }}>Qty</th>
+                    <th style={{ padding:8 }}></th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.length === 0 ? (
-                    <tr><td colSpan={2} style={{ padding:16, textAlign:"center", color:"var(--text3)" }}>
+                    <tr><td colSpan={5} style={{ padding:16, textAlign:"center", color:"var(--text3)" }}>
                       {saving ? "Saving..." : "Scan a barcode to add a bundle"}
                     </td></tr>
                   ) : rows.map((r, i) => (
                     <tr key={i} style={{ borderTop:"1px solid var(--border)" }}>
                       <td style={{ padding:8 }}>{r.barcode}</td>
-                      <td style={{ padding:8, display:"flex", alignItems:"center", gap:6, color:"var(--accent)" }}>
-                        <CheckCircle2 size={13} />{r.message || "Saved"}
+                      <td style={{ padding:8 }}>{r.component}</td>
+                      <td style={{ padding:8 }}>{r.size}</td>
+                      <td style={{ padding:8, textAlign:"right" }}>{r.qty}</td>
+                      <td style={{ padding:8, textAlign:"center" }}>
+                        <button onClick={() => onDeleteRow(r.rowUid, i)}
+                          style={{ background:"none", border:"none", cursor:"pointer", color:"#e53e3e", padding:0 }}>
+                          <Trash2 size={14} />
+                        </button>
                       </td>
                     </tr>
                   ))}

@@ -48,4 +48,12 @@ async function receiptBundle({ barcode, date, receiptfrom, iqty, rqty }) {
   return result.recordsets || [];
 }
 
-module.exports = { getPonoList, getPonoProcess, getIssuedGrid, issueBundle, receiptBundle };
+async function deleteIssueBundle(uid) {
+  const pool = await getPool();
+  const result = await pool.request()
+    .input("uid", sql.Int, Number(uid))
+    .execute("PR_App_Delete_BundleIssue");
+  return result.recordset?.[0] || null;
+}
+
+module.exports = { getPonoList, getPonoProcess, getIssuedGrid, issueBundle, receiptBundle, deleteIssueBundle };

@@ -62,7 +62,13 @@ async function issueBundle({ uid, date, pono, processid, partyid, barcode }) {
       { status: 409 }
     );
   }
-  return { uid: row.Uid, message: row.ResponseMessage };
+  return {
+    uid:       row.Uid,
+    message:   row.ResponseMessage,
+    component: row.component || row.Component || "-",
+    size:      row.size || row.Size || "-",
+    qty:       row.qty ?? row.Qty ?? row.quantity ?? "-",
+  };
 }
 
 async function receiptBundle({ barcode, date, receiptfrom, iqty, rqty }) {
@@ -95,4 +101,12 @@ async function receiptBundle({ barcode, date, receiptfrom, iqty, rqty }) {
   };
 }
 
-module.exports = { getPono, getPonoProcess, getIssuedGrid, issueBundle, receiptBundle };
+async function deleteIssueBundle(uid) {
+  try {
+    return await repo.deleteIssueBundle(uid);
+  } catch (err) {
+    throw wrapDbError(err);
+  }
+}
+
+module.exports = { getPono, getPonoProcess, getIssuedGrid, issueBundle, receiptBundle, deleteIssueBundle };
