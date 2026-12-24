@@ -4,12 +4,14 @@ import BundleTopBar from "../../components/BundleTopBar";
 import { Eye, ScanLine } from "lucide-react";
 import BundleBottomNav from "../../components/BundleBottomNav";
 import { getPono, getPonoProcess } from "../../services/bundleService";
+import axios from "axios";
 
-const MOCK_ROWS = [
-  { styleNo:"STY-1001", size:"S", received:0, pending:120 },
-  { styleNo:"STY-1001", size:"M", received:0, pending:180 },
-  { styleNo:"STY-1001", size:"L", received:0, pending:150 },
-];
+function todayDt() {
+  const d = new Date();
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+}
+
+const RECEIPT_GRID_API = "https://msnpayroll.in/edison/get_bundle_receipt_frontgrid.php";
 
 export default function BundleReceiptSearch() {
   const navigate = useNavigate();
@@ -22,7 +24,31 @@ export default function BundleReceiptSearch() {
   const [rows, setRows]             = useState([]);
   const [shown, setShown]           = useState(false);
   const [loading, setLoading]       = useState(false);
+  const [gridLoading, setGridLoading] = useState(false);
   const [error, setError]           = useState("");
+
+  const fetchGrid = async (proc, po) => {
+    if (!proc || proc === "Combo") { setRows([]); return; }
+    setGridLoading(true);
+    try {
+      const { data } = await axios.get(RECEIPT_GRID_API, {
+        params: { dt: todayDt(), receiptfrom: proc },
+      });
+      if (data.responsecode === 101 && Array.isArray(data.Data)) {
+        const filtered = data.Data.filter(
+          r => String(r.styleno).trim().toLowerCase() === String(po).trim().toLowerCase()
+        );
+        setRows(filtered.map(r => ({ styleNo: r.styleno, size: r.size, received: r.bundles })));
+      } else {
+        setRows([]);
+      }
+    } catch {
+      setRows([]);
+    } finally {
+      setGridLoading(false);
+    }
+  };
+
   const runShow = async (value) => {
     const po = (value ?? poNo).trim();
     if (!po) return;
@@ -30,7 +56,7 @@ export default function BundleReceiptSearch() {
     setLoading(true);
     setError("");
     try {
-      await getPono(po); // validates the PO No exists
+      await getPono(po);
       const { data: procRows } = await getPonoProcess(po);
 
       const distinctProcess = [...new Set((procRows || []).map(r => r.Process))];
@@ -40,10 +66,8 @@ export default function BundleReceiptSearch() {
       setPartyOptions(["Combo", ...distinctParty]);
       setProcess("Combo");
       setParty("Combo");
-
       setPoNo(po);
-      // TODO: replace with real style/size SP once available
-      setRows(MOCK_ROWS);
+      setRows([]);
       setShown(true);
     } catch (err) {
       setError(err.response?.data?.message || err.message || "PO No not found");
@@ -58,10 +82,11 @@ export default function BundleReceiptSearch() {
     }
   };
 
-  const onProcessChange = (value) => {
+  const onProcessChange = async (value) => {
     setProcess(value);
     const match = processRows.find(r => r.Process === value);
     setParty(match ? match.Party : "Combo");
+    await fetchGrid(value, poNo);
   };
 
   const onScan = () => {
@@ -106,29 +131,31 @@ export default function BundleReceiptSearch() {
               <tr style={{ background:"var(--accent)", color:"#000" }}>
                 <th style={{ padding:8, textAlign:"left" }}>Style No</th>
                 <th style={{ padding:8, textAlign:"left" }}>Size</th>
-                <th style={{ padding:8, textAlign:"right" }}>Received</th>
-                <th style={{ padding:8, textAlign:"right" }}>Pending</th>
+                <th style={{ padding:8, textAlign:"right" }}>Bundles Received</th>
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 ? (
-                <tr><td colSpan={4} style={{ padding:16, textAlign:"center", color:"var(--text3)" }}>
-                  {shown ? "No records found" : "Show a PO to view sizes"}
+              {gridLoading ? (
+                <tr><td colSpan={3} style={{ padding:16, textAlign:"center", color:"var(--text3)" }}>Loading...</td></tr>
+              ) : rows.length === 0 ? (
+                <tr><td colSpan={3} style={{ padding:16, textAlign:"center", color:"var(--text3)" }}>
+                  {!shown ? "Show a PO to view receipt summary"
+                    : process === "Combo" ? "Select a process to view receipt summary"
+                    : "No receipts found for today"}
                 </td></tr>
               ) : rows.map((r, i) => (
                 <tr key={i} style={{ borderTop:"1px solid var(--border)" }}>
                   <td style={{ padding:8 }}>{r.styleNo}</td>
                   <td style={{ padding:8 }}>{r.size}</td>
                   <td style={{ padding:8, textAlign:"right" }}>{r.received}</td>
-                  <td style={{ padding:8, textAlign:"right" }}>{r.pending}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
 
-              <button className="btn btn-primary" style={{ width:"100%", marginTop:16 }}
-          disabled={!shown} onClick={onScan}>
+        <button className="btn btn-primary" style={{ width:"100%", marginTop:16 }}
+          disabled={!shown || process === "Combo"} onClick={onScan}>
           <ScanLine size={15} /> Scan
         </button>
       </div>
