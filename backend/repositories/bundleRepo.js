@@ -36,4 +36,16 @@ async function issueBundle({ uid, date, pono, processid, partyid, barcode }) {
   return result.recordset?.[0] || null;
 }
 
-module.exports = { getPonoList, getPonoProcess, getIssuedGrid, issueBundle };
+async function receiptBundle({ barcode, date, receiptfrom, iqty, rqty }) {
+  const pool = await getPool();
+  const result = await pool.request()
+    .input("BARCODE",      sql.NVarChar(50),  String(barcode))
+    .input("DT",           sql.Date,          date)
+    .input("RECEIPTFROM",  sql.NVarChar(50),  String(receiptfrom))
+    .input("IQTY",         sql.Int,           Number(iqty))
+    .input("RQTY",         sql.Int,           Number(rqty))
+    .execute("PR_INSERT_BUNDLE_RECEIPT");
+  return result.recordsets || [];
+}
+
+module.exports = { getPonoList, getPonoProcess, getIssuedGrid, issueBundle, receiptBundle };

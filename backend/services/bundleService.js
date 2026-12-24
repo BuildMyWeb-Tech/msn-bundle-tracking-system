@@ -65,4 +65,30 @@ async function issueBundle({ uid, date, pono, processid, partyid, barcode }) {
   return { uid: row.Uid, message: row.ResponseMessage };
 }
 
-module.exports = { getPono, getPonoProcess, getIssuedGrid, issueBundle };
+async function receiptBundle({ barcode, date, receiptfrom, iqty, rqty }) {
+  let recordsets;
+  try {
+    recordsets = await repo.receiptBundle({ barcode, date, receiptfrom, iqty, rqty });
+  } catch (err) {
+    throw wrapDbError(err);
+  }
+
+  const status = recordsets[0]?.[0];
+  const responseCode = Number(status?.responsecode ?? 0);
+  if (responseCode !== 101) {
+    throw Object.assign(
+      new Error(status?.response || "Failed to save bundle receipt"),
+      { status: 409 }
+    );
+  }
+  const detail = recordsets[1]?.[0] || {};
+  return {
+    message: status.response,
+    styleNo: detail.styleno,
+    size:    detail.size,
+    barcode: detail.barcode,
+    rqty:    detail.rqty,
+  };
+}
+
+module.exports = { getPono, getPonoProcess, getIssuedGrid, issueBundle, receiptBundle };

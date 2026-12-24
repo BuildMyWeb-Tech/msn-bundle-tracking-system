@@ -37,6 +37,27 @@ exports.getIssuedGrid = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// POST /api/bundle/receipt
+exports.receiptBundle = async (req, res, next) => {
+  try {
+    const { barcode, date, receiptfrom, iqty, rqty } = req.body || {};
+    if (!barcode || !date || !receiptfrom) {
+      return res.status(400).json({
+        success: false,
+        message: "barcode, date and receiptfrom are required",
+      });
+    }
+    const data = await service.receiptBundle({
+      barcode,
+      date,
+      receiptfrom,
+      iqty: iqty ?? 1,
+      rqty: rqty ?? 1,
+    });
+    res.json({ success: true, data });
+  } catch (err) { next(err); }
+};
+
 // POST /api/bundle/issue
 exports.issueBundle = async (req, res, next) => {
   try {
